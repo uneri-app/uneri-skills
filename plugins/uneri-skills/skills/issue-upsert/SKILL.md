@@ -1,6 +1,6 @@
 ---
 name: issue-upsert
-description: "Use to create-or-update one GitHub Issue with the label that says what it is for: the Issue for one use case (`UC-{CTX}-NNN`, UC label; fills the placeholder's body after `/uneri-skills:sdd-design`, or creates it via `gh` when none exists) or a non-UC Issue (`bug` / `enabler` / `chore`, kind label). Requires `gh` and a GitHub remote. Triggers include \"update the issue for UC-…\", \"create an Issue for this use case\", \"file a bug\", \"file an enabler Issue\". NOT for creating specs (that is uneri-skills:sdd-init)."
+description: "Use to create-or-update one GitHub Issue with the label that says what it is for: the Issue for one use case (`UC-{CTX}-NNN`, UC label; fills the placeholder's body after `/uneri-skills:sdd-design`, or creates it via `gh` when none exists) or a non-UC Issue (`bug` / `enabler` / `chore`, kind label). Requires `gh` and a GitHub remote; every write waits for the user's confirmation unless `.uneri.json` sets `confirm.issue` to `false`. Triggers include \"update the issue for UC-…\", \"create an Issue for this use case\", \"file a bug\", \"file an enabler Issue\". NOT for creating specs (that is uneri-skills:sdd-init)."
 ---
 
 # uneri-skills:issue-upsert — one GitHub Issue, labelled by what it is for (UC / bug / enabler / chore)
@@ -30,7 +30,8 @@ one kind label and never a UC label.
 
 **Local files + `gh` only** — no MCP. One invocation = one Issue.
 **Side-effect skill, but model-invocable:** it may start from a plain request ("update the Issue for UC-…", "file a bug"),
-so the label always lands; safety rests on the **mandatory confirmation gate** (step 7), not on an invocation flag.
+so the label always lands; safety rests on the **confirmation gate** (step 7), not on an invocation flag. A project can turn
+the wait off with `"confirm": { "issue": false }` in `.uneri.json`; the questions the skill asks before step 7 still apply.
 Forms:
 
 - `/uneri-skills:issue-upsert <UC-ID>` — the UC's Issue.
@@ -138,7 +139,8 @@ are shared.
       its cycle ended there, so PRs merged in between belong to it, not to this cycle), until this Issue's `closedAt`
       when it is closed. Without (b), a new Issue raised the day after the previous cycle's acceptance would pull in
       that cycle's late PRs. PRs in Development are always kept (explicitly linked).
-      Show the resulting PR list in the confirmation gate (step 7) so the user can drop PRs that belong to another cycle.
+      Show the resulting PR list in the confirmation gate (step 7) so the user can drop PRs that belong to another cycle
+      (with the gate turned off, a PR from the window's one-day margin still makes step 7 wait).
       For each PR record the number, title, state (merged / open / closed), merge date and a **one-line summary** taken
       from the PR body (its summary section or first paragraph). Do not fetch diffs unless the body is empty and the user
       asks. No PRs found → omit the section's table and say so in one line.
@@ -150,7 +152,8 @@ are shared.
      list. This phrase is also what the Issue list and a project board show.
      Derive the phrase from the cycle's scope: the spec's latest change/addendum heading in `requirements.md`, and the
      implementation record's PR titles (step 5); for a first cycle, the goal in one phrase. Propose it in the
-     confirmation gate (step 7) for the user to edit. On update, rewrite the title whenever it differs — e.g. the
+     confirmation gate (step 7) for the user to edit (with the gate turned off, it is written and the user edits the
+     Issue afterwards). On update, rewrite the title whenever it differs — e.g. the
      a placeholder (bare `UC-<CTX>-NNN`) — but keep a title the user already worded unless the cycle's
      scope changed.
    - **Body** (human-readable). The example below is in English; the section headings render in the
@@ -275,10 +278,26 @@ are shared.
 
 ### Shared
 
-7. **Confirm before writing (mandatory gate).** Show the exact `gh label create` (if needed) and `gh issue create` / `gh issue edit` command with full
-   title/body and get the user's go-ahead. This gate is not skippable — not for time pressure, not because "the user
-   asked for it so consent is implied".
-8. **Apply.** Run the confirmed commands in order — `gh label create` (if needed), then `gh issue create …` (create)
+7. **Confirm before writing (gate, on by default).** Show the exact `gh label create` (if needed) and `gh issue create` / `gh issue edit` command with full
+   title/body and get the user's go-ahead. The gate is on unless the project turned it off; it is not skipped for time
+   pressure, nor because "the user asked for it so consent is implied".
+   - **Turned off only by `.uneri.json`:** `"confirm": { "issue": false }` — the literal `false`. A missing file, key or
+     `confirm` object, or any other value (`"false"`, `0`, `null`), keeps the gate on. Read the file at this step.
+   - **When it is off,** still show the same commands with full title/body (and the PR list of the implementation
+     record), say where the setting came from (e.g. "Confirmation turned off by `.uneri.json` (`confirm.issue:
+     false`)"), then go straight to step 8 without waiting; the user edits the Issue afterwards if needed (title
+     included). The user's word in this conversation wins over the file: if they ask to see the Issue before it is
+     written, wait.
+   - **Uncertain PR list:** the PR list is the one part the user is meant to check. If it holds a PR from the edge of
+     the window (created before the Issue's `createdAt`, in the one-day margin of step 5), keep the gate on for this
+     run and ask whether it belongs to this cycle.
+   - **Not taken from this branch:** if the current branch itself changed the setting — `git diff
+     <default-branch>...HEAD -- .uneri.json` touches `confirm` — keep the gate on for this run and say why. A branch
+     (someone else's, or a fork) must not turn off the confirmation for whoever runs the skill on it.
+   - The setting removes the wait only. Every question and stop before this step (closed Issues only, an ambiguous
+     kind, a missing UC) still stops.
+8. **Apply.** Once the gate in step 7 is passed (approved, or turned off by `.uneri.json`), run the commands shown in
+   step 7 in order — `gh label create` (if needed), then `gh issue create …` (create)
    or `gh issue edit <n> …` (update) — and report the resulting URL. On
    failure (auth, network, permissions), hand the user the composed command to run manually — do not lose the work.
 
@@ -297,6 +316,7 @@ are shared.
 | Summarising the spec without declaring the source of truth    | References section must say the spec/`.kiro` docs win if the Issue drifts                                                                                                                                                        |
 | Embedding a workflow checklist with this repo's command names | The Issue tracks the goal + contract, not process; command names are repo-specific                                                                                                                                               |
 | Transcribing `tasks.md` into the body                         | Do not — the implementing agent plans its own work; the body carries the goal + what changes                                                                                                                                     |
+| Treating `"confirm": "false"` or a missing key as off         | Only the literal `false` under `confirm.issue` turns the wait off; anything else keeps the gate (step 7)                                                                                                                         |
 | UC-ID only in the title                                       | Label (the UC key) + body heading and `traces:` line (trace key) — step 6 / contract                                                                                                                                             |
 | Omitting the `traces:` marker                                 | Required grep key for trace tooling                                                                                                                                                                                              |
 | Attaching a `UC-<CTX>-NNN` label to a bug about a UC          | No UC label on a non-UC Issue — it would make the Issue that UC's own. Write `related: UC-…` in the body                                                                                                                         |
@@ -304,7 +324,7 @@ are shared.
 | Adding `bug` / `enabler` / `chore` labels to a UC Issue       | The UC label wins — kind labels are ignored there. UC Issues carry the UC label only                                                                                                                                             |
 | A non-UC Issue with no kind label, or two                     | Exactly one of `bug` / `enabler` / `chore`; when re-kinding, remove the old one (N3)                                                                                                                                             |
 | Filing a large refactor or migration as `chore`               | It is an `enabler` — planned work that should be counted, not housekeeping                                                                                                                                                       |
-| Writing without showing the command and getting confirmation  | External write ⇒ mandatory user gate (step 7)                                                                                                                                                                                    |
+| Writing without showing the command and getting confirmation  | External write ⇒ user gate (step 7); skipped only when `.uneri.json` has `"confirm": { "issue": false }`                                                                                                                         |
 | Writing the Issue number back into use-cases.md               | Status/Spec/Issue are never written there — they are derived from specs and tasks                                                                                                                                                |
 | Setting milestone / syncing human assignees                   | Not this skill's job. Assigning an **AI coding agent** at the user's explicit request is fine (a trigger, not sync) — do it after the write, e.g. `gh issue edit <n> --add-assignee …`                                           |
 | Writing anywhere but GitHub (API/MCP)                         | Never — this skill's only write path is `gh`                                                                                                                                                                                     |

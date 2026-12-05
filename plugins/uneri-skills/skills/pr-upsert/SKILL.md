@@ -1,6 +1,6 @@
 ---
 name: pr-upsert
-description: "Use to create-or-update the GitHub Pull Request for the current branch, always with a label saying what it is for: the `UC-{CTX}-NNN` label for a use case's spec (`{feature-name}`), or `bug` / `enabler` / `chore` for a PR no UC owns. Requires `gh` and a GitHub remote; every write waits for the user's confirmation. Triggers include \"open a PR for this feature\", \"update the PR\", \"PR upsert\". NOT for merging, requesting review, or linking Issues (that is `uneri-skills:issue-upsert`)."
+description: "Use to create-or-update the GitHub Pull Request for the current branch, always with a label saying what it is for: the `UC-{CTX}-NNN` label for a use case's spec (`{feature-name}`), or `bug` / `enabler` / `chore` for a PR no UC owns. Requires `gh` and a GitHub remote; every write waits for the user's confirmation unless `.uneri.json` sets `confirm.pr` to `false`. Triggers include \"open a PR for this feature\", \"update the PR\", \"PR upsert\". NOT for merging, requesting review, or linking Issues (that is `uneri-skills:issue-upsert`)."
 argument-hint: <feature-name> | <bug|enabler|chore> ["<summary>"]
 ---
 
@@ -15,8 +15,11 @@ already exists for the current branch it **updates** title/body/label/draft-stat
 **Local files + `git push` + `gh` only** — no MCP, no merging, no review requests.
 **Side-effect skill, but model-invocable:** it may start from a plain "open a PR" request, and that is
 the point — a PR opened through this skill always carries its label, where a bare `gh pr create`
-would not. Safety does not rest on an invocation flag but on the **mandatory confirmation gate**
-(step 7): nothing is pushed or written to GitHub before the user approves the exact commands.
+would not. Safety does not rest on an invocation flag but on the **confirmation gate**
+(step 7): nothing is pushed or written to GitHub before the gate is passed — the user approves the exact commands, or the
+project turned the wait off. A project
+can turn the wait off with `"confirm": { "pr": false }` in `.uneri.json`; the stops below (`main`, a
+closed PR, an ambiguous route, a UC label on the non-UC path) still apply.
 
 Two kinds of PR, told apart by the first argument — told apart **by
 their labels only**:
@@ -211,13 +214,23 @@ Decide the path before anything else — from the first argument:
 
 ### Shared
 
-7. **Confirm before writing (mandatory gate).** Show the exact `git push` (if needed) and `gh pr create` / `gh pr edit` /
+7. **Confirm before writing (gate, on by default).** Show the exact `git push` (if needed) and `gh pr create` / `gh pr edit` /
    `gh pr ready` / `gh label create` commands (`--label` on create, `--add-label` on update) with full title/body, and
-   get the user's go-ahead. This gate is not skippable — not for time pressure, not because "the
-   user asked for it so consent is implied".
+   get the user's go-ahead. The gate is on unless the project turned it off; it is not skipped for time pressure, nor
+   because "the user asked for it so consent is implied".
+   - **Turned off only by `.uneri.json`:** `"confirm": { "pr": false }` — the literal `false`. A missing file, key or
+     `confirm` object, or any other value (`"false"`, `0`, `null`), keeps the gate on. Read the file at this step.
+   - **When it is off,** still show the same commands with full title/body, say where the setting came from (e.g.
+     "Confirmation turned off by `.uneri.json` (`confirm.pr: false`)"), then go straight to step 8 without waiting.
+     The user's word in this conversation wins over the file: if they ask to see the PR before it is written, wait.
+   - **Not taken from this branch:** if the branch itself changed the setting — `git diff <default-branch>...HEAD --
+     .uneri.json` touches `confirm` — keep the gate on for this run and say why. A branch (someone else's, or a fork)
+     must not turn off the confirmation for whoever runs the skill on it.
+   - The setting removes the wait only. Every stop before this step (preconditions, a closed/merged PR, the
+     route question, a UC label on the non-UC path) still stops, and the order of step 8 does not change.
 
-8. **Apply.** Nothing — including `git push` — runs before the gate in step 7 is approved. Run the
-   confirmed commands in order (push if needed → `gh label create` if the label is
+8. **Apply.** Nothing — including `git push` — runs before the gate in step 7 is passed (approved, or turned off by
+   `.uneri.json`). Run the commands shown in step 7 in order (push if needed → `gh label create` if the label is
    missing → create/edit, carrying the label → draft/ready transition) and report the resulting PR number and URL. On failure (auth, network,
    permissions), hand the user the composed commands to run manually — do not lose the work.
 
@@ -233,13 +246,14 @@ Decide the path before anything else — from the first argument:
 | Opening a PR with a bare `gh pr create` and no label        | Go through this skill: every PR carries a UC label or exactly one kind label, passed on `gh pr create --label`   |
 | Attaching a `UC-<CTX>-NNN` label on the non-UC path         | Kind label only — a UC label makes the PR that UC's own (N3)                                                     |
 | Labelling a refactor/migration `chore`                      | It is an `enabler` (planned work); `chore` is small housekeeping (N1)                                            |
-| Pushing before the confirmation gate                        | `git push` is an outward write; it is part of the gate's command list and runs only after approval (step 7–8)    |
+| Pushing before the confirmation gate                        | `git push` is an outward write; it is part of the gate's command list and runs only after the gate (step 7–8)    |
 | Labelling only the first UC when `traces_uc` lists several  | One `--label` per UC-ID (step 5)                                                                                 |
 | Always opening a ready-for-review PR                        | Draft while `phase` is below `implemented` (step 3)                                                              |
 | Trying to flip a ready PR back to draft                     | `spec.json.phase` only moves forward once `implemented`; ready→draft is out of scope, never attempted            |
 | Copying all of `tasks.md` into the PR body                  | Summary is 1-3 bullets; details live in the spec/tasks files the body links to                                   |
-| Skipping the confirmation gate                              | External write ⇒ mandatory user gate (step 7), never skipped                                                     |
+| Skipping the confirmation gate                              | External write ⇒ user gate (step 7); skipped only when `.uneri.json` has `"confirm": { "pr": false }`            |
 | Using this skill to link or update a GitHub Issue           | That is `uneri-skills:issue-upsert`; this skill never touches Issues                                             |
 | Prefixing the PR title with `UC-<CTX>-NNN:`                 | The label and the Traceability section carry the UC-ID; the title follows the project's own convention (step 6)  |
+| Treating `"confirm": "false"` or a missing key as off       | Only the literal `false` under `confirm.pr` turns the wait off; anything else keeps the gate (step 7)            |
 | Reporting in the wrong language                             | Follow `.uneri.json` `lang`; localize prose, keep IDs/keys verbatim                                              |
 | Running without `gh` / outside a GitHub remote              | Stop at precondition 1 (step 1) before any read/write                                                            |
