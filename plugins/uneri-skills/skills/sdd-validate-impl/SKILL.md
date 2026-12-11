@@ -248,8 +248,7 @@ leaves `phase` at `implemented` (idempotent — do not error on it already being
 - `spec.json.phase` is now `"implemented"` (Step 6)
 - `/uneri-skills:issue-upsert <traces_uc>` gives the UC's Issue its title (what this cycle did) and its
   implementation record before the user accepts. If the user asked to carry the spec through to the end (an explicit request to implement — e.g. "implement it", "実装まで進めて", "最後まで" — not merely "generate the tasks" or "get this going"),
-  continue into it (it writes to GitHub, so it shows its own confirmation gate before anything is written, unless
-  `.uneri.json` turns that off with `"confirm": { "issue": false }` — then it shows the commands and writes the Issue);
+  continue into it (it writes to GitHub, so it shows its own confirmation gate before anything is written);
   for a plain "validate" request, name it as the next step instead. Skip the line if `spec.json` has no
   `traces_uc`.
 

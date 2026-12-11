@@ -151,13 +151,13 @@ The example is an `order` (order management) domain with CTX = `ORD`, and one UC
 
 ## Artifact map
 
-| File                                                                    | Location                                                        | Created by                                  | Role                                                 |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
-| `.uneri.json`                                                           | repo root                                                       | `udd-init`                                  | Settings: `lang`, `layout`, and optionally `confirm` |
-| `.kiro/uneri/use-cases.md`                                              | repo root for a single context (needs a `context:` frontmatter) | `udd-init` (scaffold) → `udd-add` (entries) | The list of UCs                                      |
-| `.kiro/uneri/{domain-model,actors,glossary}.md`                         | `.kiro/uneri/`                                                  | `udd-init`                                  | By-products of domain discovery                      |
-| `.kiro/steering/*.md`                                                   | `.kiro/steering/`                                               | `steering` (optional)                       | Project-wide steering, inherited by impl and review  |
-| `.kiro/specs/<NNN-slug>/{spec.json,requirements.md,design.md,tasks.md}` | `.kiro/specs/<NNN-slug>/`                                       | `sdd-init` onward, one step at a time       | The full spec of one UC                              |
+| File                                                                    | Location                                                        | Created by                                  | Role                                                |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------- |
+| `.uneri.json`                                                           | repo root                                                       | `udd-init`                                  | Settings that keep `lang` and `layout`              |
+| `.kiro/uneri/use-cases.md`                                              | repo root for a single context (needs a `context:` frontmatter) | `udd-init` (scaffold) → `udd-add` (entries) | The list of UCs                                     |
+| `.kiro/uneri/{domain-model,actors,glossary}.md`                         | `.kiro/uneri/`                                                  | `udd-init`                                  | By-products of domain discovery                     |
+| `.kiro/steering/*.md`                                                   | `.kiro/steering/`                                               | `steering` (optional)                       | Project-wide steering, inherited by impl and review |
+| `.kiro/specs/<NNN-slug>/{spec.json,requirements.md,design.md,tasks.md}` | `.kiro/specs/<NNN-slug>/`                                       | `sdd-init` onward, one step at a time       | The full spec of one UC                             |
 
 ## Gates and review
 
@@ -171,7 +171,7 @@ The example is an `order` (order management) domain with CTX = `ORD`, and one UC
 - How CTX is decided: the `context:` frontmatter of `use-cases.md` → `## Bounded contexts` in `structure.md` → inferred from existing UCs, in that order. The directory name is never used.
 - For brownfield, put `-validate-gap` before `-tasks`.
 - Only three skills have side effects: `sdd-impl`, `issue-upsert` and `pr-upsert`. All of them can start from a natural request (you do not have to invoke them explicitly). `sdd-impl` stops unless the tasks are approved, and runs to the end once started.
-  `issue-upsert` and `pr-upsert` ask for your confirmation before a push or a `gh` write, unless you turn it off in `.uneri.json` (see [Permissions](../permissions/#skip-the-confirmation-of-pr-upsert-and-issue-upsert)).
+  `issue-upsert` and `pr-upsert` always ask for your confirmation before a push or a `gh` write.
 - Run `steering` first, so the CTX is fixed before `udd-init`. Starting with `udd-init` also works; it derives the CTX itself.
 - `--lang` is set once for the whole repository; it cannot be set per context.
 
