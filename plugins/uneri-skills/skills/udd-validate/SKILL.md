@@ -1,6 +1,6 @@
 ---
 name: udd-validate
-description: Use when checking a `.kiro/uneri/use-cases.md` for integrity — a read-only, Markdown-only validation (lint-style, no deps) reporting UC-ID duplicates and gaps, band/section violations, missing or unregistered actors, dangling `realizes`/`aggregates`, stray generated fields and localized field keys. Triggers include "validate use cases", "lint use cases", or after uneri-skills:udd-add. Reports only (does not edit).
+description: Use when checking a `.kiro/uneri/use-cases.md` for integrity — a read-only, Markdown-only validation (lint-style, no deps) reporting UC-ID duplicates and gaps, band/section violations, missing, unregistered or malformed actors, dangling `realizes`/`aggregates`, stray generated fields and localized field keys. Triggers include "validate use cases", "lint use cases", or after uneri-skills:udd-add. Reports only (does not edit).
 ---
 
 # uneri-skills:udd-validate — validate `use-cases.md` (single file)
@@ -52,8 +52,14 @@ Emit the report in the language from **`.uneri.json`** (`lang`, set by `/uneri-s
 - **Band ↔ section mismatch** — `001–099` must be under *functional*, `100–` under *operational*.
 - **Missing required field** — `actor` absent. A `size:` line (some tools write one) is ignored.
 - **Stray generated field** — inline `Status:` / `Spec:` / `Issue:` (these are derived from specs and tasks).
-- **Unregistered actor** *(if `actors.md` present)* — an `actor` token (split on `/`) not in the `actors.md` catalog
-  (English identifier).
+- **Actor identifier form** — an `actor` token (split on `/`), or a `###` heading in `actors.md`, that is not a
+  PascalCase identifier (`^[A-Z][A-Za-z0-9]*$`; `clinic_staff` and `clinic staff` are errors). Template placeholders
+  (`<…>`) are not identifiers and are skipped.
+- **No actor declared** *(if `actors.md` present)* — `actors.md` has no `### <Identifier>` heading (for example, the
+  actors are in a table). Tools that count progress then see no actor at all; say that the registration check below
+  could not run.
+- **Unregistered actor** *(if `actors.md` declares at least one actor)* — an `actor` token (split on `/`) not in the
+  `actors.md` catalog (English identifier).
 - **Localized field key** — a translated key in place of a canonical one (e.g. `事前条件:`/`対象:`/`備考:` instead of
   `precondition:`/`scope:`/`notes:`). Field keys stay canonical English regardless of the project's output language
   (see `uneri-skills:udd-authoring`); only the value text is localized.
@@ -87,6 +93,8 @@ ERROR   frontmatter  context: missing (add `context: <CTX>`)
 ERROR   frontmatter  context: BIL ≠ heading CTX SHP (must match)
 ERROR   UC-SHP-014  actor missing (required)
 ERROR   UC-SHP-021  actor "Robot" not registered in actors.md
+ERROR   UC-SHP-033  actor "clinic_staff" is not a PascalCase identifier (e.g. ClinicStaff)
+ERROR   actors.md   no `### <Identifier>` actor heading (a table declares nothing)
 ERROR   UC-SHP-046  localized field key "事前条件:" (use canonical "precondition:")
 WARNING UC-SHP-030  aggregates references AGG-SHP-099 not in domain-model.md
 WARNING UC-SHP-050  notes reads like design content (mentions API path / DB column) → move to spec design.md
@@ -106,5 +114,6 @@ Report **"no issues"** explicitly when clean. Localize the labels; keep ids/keys
 | Treating a numbering gap as an error                  | Gap = **INFO** (retired UCs keep their number; no back-filling)           |
 | Flagging a `deprecated` UC as an error / missing spec | Valid & intentional; report as **INFO** (needs no spec)                   |
 | Failing when `actors.md`/`domain-model.md` are absent | Skip that cross-file check and note it; core single-file checks still run |
+| Accepting actors in a table, or snake_case ids        | **ERROR**: only `### <PascalCase>` headings declare actors                |
 | Re-implementing repo-wide traceability                | Out of scope here (a later, dedicated trace tool); this is single-file    |
 | Reporting in the wrong language                       | Follow `.uneri.json` `lang` (see Language)                                |

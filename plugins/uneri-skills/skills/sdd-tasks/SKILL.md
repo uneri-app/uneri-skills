@@ -169,7 +169,9 @@ keep UC IDs, requirement numbers, and checkbox syntax verbatim:
      Keep this heading LAST — every task group stays above it. -->
 ```
 
-Every line is a `- [ ]` checkbox at one list level; the **number** (`1` major / `1.1` sub) carries the
+Tools count only the **leaf** tasks: `1` is the parent of `1.1`, so a group major is never counted, and a heading
+is never a task (a user may add headings to group tasks). Never write a `N.M` task without its `N` major: it becomes an
+orphaned sub-task. Every line is a `- [ ]` checkbox at one list level; the **number** (`1` major / `1.1` sub) carries the
 hierarchy — the number is plain text after the checkbox, so it never clashes with an ordered list. The
 `*UC:*` / `*Requirements:*` / `*Files:*` / `*Interfaces:*` detail lines are nested (2-space indent) below
 their task, in that order; `*Files:*`/`*Interfaces:*` appear only on tasks where design.md already pins

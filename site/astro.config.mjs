@@ -76,6 +76,7 @@ export default defineConfig({
           items: [
             'reference/cheatsheet',
             'reference/use-cases-contract',
+            'reference/spec-files-contract',
             'reference/spec-json-phase',
             'reference/templates',
             'reference/credits',

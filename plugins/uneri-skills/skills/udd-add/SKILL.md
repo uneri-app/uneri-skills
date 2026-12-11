@@ -47,8 +47,8 @@ Localize the UC name/prose; keep canonical tokens
 5. **Auto-number.** Within this `<CTX>` and band, assign `max(existing) + 1`, 3-digit zero-padded.
    IDs are **immutable and never reused**; **never back-fill gaps** (retired numbers stay retired).
 6. **Fill the required fields:**
-   - `actor`: use the **English identifier from `actors.md`** (controlled vocabulary; multi-actor with `/`).
-     If the needed actor is not in the catalog, **register it in `actors.md` first** (localized label + English identifier), then use it.
+   - `actor`: use the **English identifier from `actors.md`** (controlled vocabulary, **PascalCase** such as `ClinicStaff`; several joined by `/`).
+     If the needed actor is not in the catalog, **register it in `actors.md` first** as a `### <Identifier>` heading (localized label in its body), then use it.
 7. **Offer upstream links** (optional) from `domain-model.md`:
    - `realizes: [EVT-<CTX>-…]` — the domain event(s) this UC brings about (omit for pure Read-Model/query UCs).
    - `aggregates: [AGG-<CTX>-…]` — the aggregate(s) it acts on.

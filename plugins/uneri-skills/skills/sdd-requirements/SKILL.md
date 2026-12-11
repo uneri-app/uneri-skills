@@ -112,7 +112,7 @@ default `en`. This skill takes **no `--lang`** — language is already resolved 
    expects (requirement heading `#{2,3}\s+Requirement\s+N[:：]?` + a
    `#### Acceptance Criteria` numbered EARS list). Group related scenarios under
    `### Requirement N: <Capability>` headings (**numeric ID required** — never `Requirement A`), add
-   an `**Objective:** As a <role>, I want <capability>, so that <benefit>` line, then list the EARS
+   a `**User Story:** As a <role>, I want <capability>, so that <benefit>` line (the story line Kiro reads), then list the EARS
    clauses as a numbered `#### Acceptance Criteria` list (`1.`, `2.`, …). Tasks (in
    `/uneri-skills:sdd-tasks`) reference them as `<N>.<M>` (Requirement N, Acceptance Criterion M); the
    derived trace ID is `AC-<CTX>-<UC number>.<N>.<M>`. **Do not** use `## N. <Capability>` capability
@@ -155,7 +155,7 @@ text):
 
 ### Requirement 1: <Capability>
 
-**Objective:** As a <actor>, I want <capability>, so that <benefit>
+**User Story:** As a <actor>, I want <capability>, so that <benefit>
 
 #### Acceptance Criteria
 
@@ -173,19 +173,19 @@ text):
 
 ## Common mistakes (do NOT repeat)
 
-| ❌ Mistake                                                                 | ✅ Correct                                                                                                                                                                                                       |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Running before `/uneri-skills:sdd-init`                                    | Hard-refuse; gate checks `spec.json` exists with `phase >= initialized` before any work                                                                                                                          |
-| Skipping rainy-day scenarios                                               | Generate **all applicable** rainy-day categories (validation, auth, conflict, external, and AI-output uncertainty where the UC has such a component) — not just happy path                                       |
-| Using `## N. <Capability>` headings or inline `N.M` EARS lines             | Kiro canonical shape only: `### Requirement N: title` + `**Objective:**` + `#### Acceptance Criteria` numbered list — the parser matches the literal `Requirement N` and counts `#### Acceptance Criteria` items |
-| Alphabetic requirement IDs (`Requirement A`)                               | Numeric ID required (`Requirement 1`, `Requirement 2`, …)                                                                                                                                                        |
-| Putting EARS clauses outside `#### Acceptance Criteria`                    | AC must be a numbered list (`1.`, `2.`, …) under `#### Acceptance Criteria`; that is what the parser counts                                                                                                      |
-| Omitting `## Clarifications`                                               | Always append the empty section — `/uneri-skills:sdd-clarify` populates it next                                                                                                                                  |
-| Forgetting to update `spec.json`                                           | Set `phase`, `approvals.requirements.generated`, and `updated_at` after writing the file                                                                                                                         |
-| Translating EARS keywords (`When`/`If … then`/`While`/`Where`/`shall`)     | These are canonical EARS keywords — keep them verbatim in every language                                                                                                                                         |
-| Setting `approvals.requirements.approved` without user review              | Write the file and update `generated`; wait for explicit user confirmation before setting `approved`                                                                                                             |
-| Re-opening without resetting downstream approvals                          | Requirements are the most upstream artifact — a re-open must reset `approvals.design.*`/`approvals.tasks.*`/`ready_for_implementation`, not just `requirements`                                                  |
-| Treating a clarification-only fix as a requirements re-open                | If only a clarification answer was wrong, use `/uneri-skills:sdd-clarify`'s own re-open instead — don't rewrite `requirements.md` for that                                                                       |
-| Unmeasured wording in a criterion ("fast", "easy to use", "appropriately") | An observable outcome with a value taken from the UC; if the UC gives none, leave the value out and record it as an `open for sdd-clarify` comment — never invent a number                                       |
-| "Comply with `<law or guideline>`" as a criterion                          | One criterion per duty, prohibition, condition, record or check; if the clause is unknown, leave out only that clause and record the gap as an `open for sdd-clarify` comment instead of guessing                |
-| AI-output criteria on a UC with no varying-output component                | Add them only when the UC uses such a component; otherwise one line saying the category does not apply                                                                                                           |
+| ❌ Mistake                                                                 | ✅ Correct                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Running before `/uneri-skills:sdd-init`                                    | Hard-refuse; gate checks `spec.json` exists with `phase >= initialized` before any work                                                                                                                           |
+| Skipping rainy-day scenarios                                               | Generate **all applicable** rainy-day categories (validation, auth, conflict, external, and AI-output uncertainty where the UC has such a component) — not just happy path                                        |
+| Using `## N. <Capability>` headings or inline `N.M` EARS lines             | Kiro canonical shape only: `### Requirement N: title` + `**User Story:**` + `#### Acceptance Criteria` numbered list — the parser matches the literal `Requirement N` and counts `#### Acceptance Criteria` items |
+| Alphabetic requirement IDs (`Requirement A`)                               | Numeric ID required (`Requirement 1`, `Requirement 2`, …)                                                                                                                                                         |
+| Putting EARS clauses outside `#### Acceptance Criteria`                    | AC must be a numbered list (`1.`, `2.`, …) under `#### Acceptance Criteria`; that is what the parser counts                                                                                                       |
+| Omitting `## Clarifications`                                               | Always append the empty section — `/uneri-skills:sdd-clarify` populates it next                                                                                                                                   |
+| Forgetting to update `spec.json`                                           | Set `phase`, `approvals.requirements.generated`, and `updated_at` after writing the file                                                                                                                          |
+| Translating EARS keywords (`When`/`If … then`/`While`/`Where`/`shall`)     | These are canonical EARS keywords — keep them verbatim in every language                                                                                                                                          |
+| Setting `approvals.requirements.approved` without user review              | Write the file and update `generated`; wait for explicit user confirmation before setting `approved`                                                                                                              |
+| Re-opening without resetting downstream approvals                          | Requirements are the most upstream artifact — a re-open must reset `approvals.design.*`/`approvals.tasks.*`/`ready_for_implementation`, not just `requirements`                                                   |
+| Treating a clarification-only fix as a requirements re-open                | If only a clarification answer was wrong, use `/uneri-skills:sdd-clarify`'s own re-open instead — don't rewrite `requirements.md` for that                                                                        |
+| Unmeasured wording in a criterion ("fast", "easy to use", "appropriately") | An observable outcome with a value taken from the UC; if the UC gives none, leave the value out and record it as an `open for sdd-clarify` comment — never invent a number                                        |
+| "Comply with `<law or guideline>`" as a criterion                          | One criterion per duty, prohibition, condition, record or check; if the clause is unknown, leave out only that clause and record the gap as an `open for sdd-clarify` comment instead of guessing                 |
+| AI-output criteria on a UC with no varying-output component                | Add them only when the UC uses such a component; otherwise one line saying the category does not apply                                                                                                            |

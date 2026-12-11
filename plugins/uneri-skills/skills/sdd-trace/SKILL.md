@@ -1,6 +1,6 @@
 ---
 name: sdd-trace
-description: Use to audit UC↔spec↔requirement↔task consistency across the project — reports orphan specs, un-specced use cases, dangling task references, and requirement/scenario coverage gaps, and counts progress as implemented use cases out of active ones (deprecated use cases are not counted). Given a spec name (`/uneri-skills:sdd-trace <feature>`), also reports that spec's status — phase, approvals, task progress, next action. Reports only; never writes, never blocks. Triggers include "trace check", "spec trace", "spec status", "show progress".
+description: Use to audit UC↔spec↔requirement↔task consistency across the project — reports orphan specs, un-specced use cases, dangling task references, requirement/scenario coverage gaps, files that tools cannot count (requirement headings, orphaned sub-tasks) and states that contradict each other (all tasks done but not implemented), and counts progress as implemented use cases out of active ones (deprecated use cases are not counted). Given a spec name (`/uneri-skills:sdd-trace <feature>`), also reports that spec's status — phase, approvals, task progress, next action. Reports only; never writes, never blocks. Triggers include "trace check", "spec trace", "spec status", "show progress".
 ---
 
 # uneri-skills:sdd-trace — audit UC↔spec↔requirement↔task consistency
@@ -9,7 +9,7 @@ description: Use to audit UC↔spec↔requirement↔task consistency across the 
 
 A **read-only** cross-layer audit of the three-layer trace: use cases → specs → requirements →
 tasks. It reads `.kiro/uneri/use-cases.md`, every `.kiro/specs/*/spec.json` (`traces_uc`),
-`requirements.md`, and `tasks.md`; runs four checks; and produces a grouped findings report.
+`requirements.md`, and `tasks.md`; runs six checks; and produces a grouped findings report.
 **It never writes any file and never blocks.** Fix findings via the authoring skills
 (`uneri-skills:sdd-init`, `uneri-skills:sdd-requirements`, `uneri-skills:sdd-tasks`) or by hand.
 
@@ -35,9 +35,10 @@ skill **reads** it and takes **no `--lang`**. Localize prose; keep IDs, field ke
 2. **Read all specs.** Walk `.kiro/specs/*/spec.json`. For each spec, extract `traces_uc`,
    `feature_name`, and `phase`. The authoritative UC link is the **`traces_uc` field** — do not
    grep for a `traces:` marker (the link is the `traces_uc` field). Skip any spec whose `spec.json` is
-   missing or unreadable (note it as unreadable, skip, continue).
+   missing or unreadable (note it as unreadable, skip, continue). When the directory's number (`<NNN>-…`) differs from
+   the number of the UC in `traces_uc`, note it as information: `traces_uc` wins, the directory name is a convenience.
 
-3. **Run all four checks** (below), collecting findings.
+3. **Run all six checks** (below), collecting findings.
 
 4. **Count progress** (see *Progress count*).
 
@@ -95,6 +96,43 @@ check whether the requirement is referenced by at least one task metadata line i
 > Skip this check for specs that have no `tasks.md` yet; note it as "tasks not yet generated —
 > coverage check skipped".
 
+### Check 5 — File shape (what tools can count)
+
+Tools that count progress read fixed tokens. For each spec:
+
+- `requirements.md` has no heading whose text is `Requirement <N>` (`### Requirement 1: …`; `##`, no colon or a full-width
+  colon are accepted too). A localized heading such as `### 要件 1` → **no requirement can be counted**. The token stays
+  English in every language.
+- A requirement has no numbered acceptance criterion under it.
+- A requirement carries `**Objective:**` instead of `**User Story:**` (the story line Kiro reads) → suggest renaming the line.
+- `tasks.md` has a numbered sub-task (`1.1`) whose parent task (`1`) does not exist (for example, the group was turned into a
+  heading) → an **orphaned sub-task**: Kiro flags it, and it no longer belongs to a group.
+- `tasks.md` mixes numbered and unnumbered checkboxes, or has a task whose text starts with a number that is not its task
+  number (`3 retries …`) → **mixed numbering**: each unnumbered checkbox counts as a task of its own, and a numbered task
+  above indented checkboxes is not their parent. Suggest numbering every task, or rewording the text.
+
+### Check 6 — State consistency
+
+Compare `spec.json` with `tasks.md` (count tasks as in *Counting tasks*):
+
+- Every task is done but `phase` is not `implemented` → the work was never validated; point to `/uneri-skills:sdd-validate-impl`.
+  Done tasks alone never make a use case implemented.
+- `phase` is `implemented` but some required task is open (optional tasks do not count) → the spec changed after the GO, or
+  the GO was written by hand.
+- Tasks are checked off while `approvals.tasks.approved` is not `true` → after a reopen (which resets the approval and keeps
+  the `[x]` marks) the tasks need approving again; otherwise the work started before approval. Say both; do not pick one.
+
+Report each contradiction as it is; do not guess which side is right.
+
+## Counting tasks
+
+A task is a checkbox line, `- [ ]` / `- [x]` (also `- [X]`; `- [-]` in progress and `- [~]` queued are not done; `- [ ]*`
+marks an optional task), at any indentation. Headings and other lines are never tasks, so a user may group tasks under
+headings freely. Build the tree the way Kiro does: when any task in the file is numbered (`1`, `1.1`, `2.`), `1.1` is a child
+of `1` and indentation does not matter; otherwise an indented checkbox is a child of the task above it. **Count only the
+leaves** (tasks without children): a parent's state follows its children, so counting it would count the same work twice.
+Count optional tasks apart.
+
 ## Progress count
 
 Progress is the number of use cases that are done, out of the use cases that are still pursued:
@@ -110,7 +148,7 @@ Progress is the number of use cases that are done, out of the use cases that are
 With a feature name, report where that one spec stands, from `.kiro/specs/<feature>/`:
 
 - **Phase and approvals:** `spec.json` `phase` and each approval (requirements, clarify, design, tasks) and `ready_for_implementation`.
-- **Files:** which of `requirements.md`, `design.md`, `tasks.md` exist; count the requirements and, in `tasks.md`, completed (`- [x]`) against total (`- [ ]`) tasks.
+- **Files:** which of `requirements.md`, `design.md`, `tasks.md` exist; count the requirements and, in `tasks.md`, the completed tasks against the total (leaves only, see *Counting tasks*).
 - **Next action:** the next `/uneri-skills:sdd-*` step the approvals call for; name what blocks it (a missing approval, unanswered clarification).
 - **Boundary context:** from `design.md`, `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies` and `Revalidation Triggers` when present; name neighbouring specs that may need revalidation if this one changes.
 
@@ -122,18 +160,20 @@ Emit a report grouped by spec slug (one block per spec), followed by a summary. 
 language from `.uneri.json`.
 
 ```
-uneri-skills:sdd-trace  —  orphan:<n>  un-specced:<n>  dangling:<n>  gaps:<n>
+uneri-skills:sdd-trace  —  orphan:<n>  un-specced:<n>  dangling:<n>  gaps:<n>  shape:<n>  state:<n>
 
 [008-order-tracking]  traces_uc: UC-SHP-008
   Check 1 (orphan spec):       OK
   Check 2 (un-specced UC):     OK
   Check 3 (dangling task ref): WARN  tasks.md references req 2.3 — not found in requirements.md
   Check 4 (coverage gap):      WARN  req 1.4 has no task
+  Check 5 (file shape):        WARN  Requirement 2 uses **Objective:** (use **User Story:**)
+  Check 6 (state):             WARN  every task is done but phase is tasks-generated → /uneri-skills:sdd-validate-impl
 
 [un-specced UCs]
   UC-SHP-012  (no spec found — run /uneri-skills:sdd-init UC-SHP-012)
 
-Summary: 0 orphan specs | 1 un-specced UC | 1 dangling task ref | 1 coverage gap
+Summary: 0 orphan specs | 1 un-specced UC | 1 dangling task ref | 1 coverage gap | 1 shape | 1 state
 Progress: 1 of 3 active use cases implemented (1 deprecated, not counted)
 ```
 
@@ -146,6 +186,8 @@ numbers, and field names verbatim.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Writing or editing any file                         | Report only — this skill is **strictly read-only**                                                     |
 | Blocking or refusing when a spec or file is missing | Note the missing file, skip that check for that spec, and continue — never block                       |
+| Counting every checkbox, group lines included       | Count the leaves of the task tree only (*Counting tasks*); headings are never tasks                    |
+| Treating all-done tasks as an implemented UC        | Only `phase: "implemented"` counts; report the contradiction (Check 6)                                 |
 | Counting a deprecated UC in the denominator         | Leave it out of both numbers and report how many were left out; progress = implemented / active        |
 | Grepping for a `traces:` marker                     | Read `spec.json.traces_uc` exclusively; there is no grep marker                                        |
 | Hardcoding `*Requirements:*` emphasis only          | Match flexibly: `*` or `_` emphasis, with or without emphasis on the label (see Check 3)               |

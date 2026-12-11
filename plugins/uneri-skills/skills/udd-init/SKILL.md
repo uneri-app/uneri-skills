@@ -98,7 +98,9 @@ Split content (fixed tokens stay canonical, variable text localizes):
    from DB/API/architecture docs), elicit **Aggregates → Commands → Events**, plus Actors, Policies, Read Models,
    External Systems. Write/augment (in the resolved language, `inclusion: manual`; idempotent — augment gaps, never overwrite):
    - `domain-model.md` — aggregates `AGG-<CTX>-NNN` × commands→events `EVT-<CTX>-NNN` + state transitions + policies + read models. **Bilingual names** (localized label ＋ PascalCase English identifier).
-   - `actors.md` — actor/stakeholder catalog (bilingual identifiers) + relationship map + `actor:` controlled vocabulary.
+   - `actors.md` — actor/stakeholder catalog + relationship map + `actor:` controlled vocabulary. Declare each actor as a
+     `### <Identifier>` heading with a **PascalCase** English identifier (`ClinicStaff`) and the localized label in its body —
+     never a table or snake_case (follow the `actors.md` template); tools that count progress read only those headings.
    - `glossary.md` — classification Enums (value objects) + core terms.
 
    For a quick single-context start these may be kept light or deferred, but producing them is recommended so UCs have
@@ -146,7 +148,7 @@ Upstream Domain Event / Aggregate live in `domain-model.md`; each UC references 
 
 <!-- e.g.
 ### UC-<CTX>-100 Build the CI/CD pipeline
-- actor: developer
+- actor: Developer
 -->
 ```
 

@@ -11,7 +11,9 @@ a role is a permission attribute a user holds. Users acting through a role are n
 role; non-role actors (operations staff, batch/system, external AI clients, …) stand alone.
 
 Each actor is declared as a **`### EnglishIdentifier`** heading under the `## Actor catalog`
-section (the parser reads this scope). Structural sections (notation rules, relationship
+section. **Every `###` heading in this file is read as an actor**, so use `####` for anything else.
+The identifier is **PascalCase** (`ClinicStaff`, not `clinic_staff`); a table of actors declares
+nothing that a tool can read. Structural sections (notation rules, relationship
 diagram) stay at `##` and are not counted as actors, so the parser is language-independent.
 
 ## Actor catalog

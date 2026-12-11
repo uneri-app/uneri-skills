@@ -33,8 +33,10 @@ Upstream domain lives in `.kiro/uneri/domain-model.md` / `actors.md` / `glossary
 ## Fields per UC
 
 - **Required**: `actor`.
-  - `actor` — the **English identifier from `actors.md`** (controlled vocabulary; multi-actor with `/`). Register a
-    new actor in `actors.md` (localized label ＋ English identifier) before using it.
+  - `actor` — the **English identifier from `actors.md`** (controlled vocabulary; several joined by `/`). The
+    identifier is **PascalCase** (`^[A-Z][A-Za-z0-9]*$`: `ClinicStaff`, not `clinic_staff` or `clinic staff`), declared
+    as a `### <Identifier>` heading in `actors.md` — tools that count progress read only those headings. Register a new
+    actor in `actors.md` (a `### <Identifier>` heading, the localized label in its body) before using it.
 - A `size:` line, if another tool wrote one, is ignored: uneri counts use cases, it does not weigh them.
 - **Optional**: `realizes: [EVT-<CTX>-…]` (domain events the UC brings about — omit for read-model/query UCs) /
   `aggregates: [AGG-<CTX>-…]` (aggregates it acts on), both defined in `domain-model.md`; plus `precondition` and

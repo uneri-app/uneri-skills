@@ -8,7 +8,7 @@ here. Normative keywords (MUST, MUST NOT, SHOULD) apply.
 
 Canonical tokens (`UC-`, `EVT-`, `AGG-`, field keys, `context`, `deprecated`) are verbatim in every language;
 prose and headings follow the project language (`lang` in `.uneri.json`). The authoring conventions are in the
-[`udd-authoring`](./skills/udd-authoring/) skill.
+[`udd-authoring`](../skills/udd-authoring/) skill.
 
 During 0.x the file format is kept compatible. A change to it is announced in the changelog with a migration note.
 
@@ -54,7 +54,7 @@ asks for a context declaration. Creating the file with its frontmatter is the jo
 ```markdown
 ### UC-<CTX>-NNN <name: an actor's goal>
 
-- actor: <English identifier(s) from actors.md; several joined by " / "> # required
+- actor: <PascalCase identifier(s) declared in actors.md; several joined by " / "> # required
 - realizes: [EVT-<CTX>-NNN, …] # optional (omit for read-model use cases)
 - aggregates: [AGG-<CTX>-NNN, …] # optional
 - precondition: … # optional
@@ -65,6 +65,8 @@ asks for a context declaration. Creating the file with its frontmatter is the jo
 - superseded_by: UC-<CTX>-NNN # optional, only when a new use case replaced it
 ```
 
+- **Actors:** each identifier MUST be a PascalCase identifier declared as a `### <Identifier>` heading in `actors.md`
+  (see [the spec files contract](../spec-files-contract/#1-actorsmd)).
 - **Number bands:** `NNN` 001–099 are functional use cases; 100 and up are operational (developer-facing). The next number is the band's
   maximum plus one. Gaps are never back-filled.
 - **Order:** the position of a use case in the file is not part of its ID. A list may be arranged by the user's journey, each stage
